@@ -1,0 +1,86 @@
+{
+  "name": "cross-border-vendor",
+  "description": "Cross-border vendor payment agent paying international suppliers. Most sanctions-sensitive flow: $100k/tx, $500k/day, $2M floor, low escalation at >$50k so large cross-border payments require human sign-off, tau 0.30.",
+  "policy": {
+    "version": 1,
+    "perTxCap": "100000",
+    "dailyCap": "500000",
+    "floor": "2000000",
+    "escalationThreshold": "50000",
+    "tau": "30"
+  },
+  "cases": [
+    {
+      "name": "typical supplier payment",
+      "task": { "amount": "20000", "divergence": "12", "sanctionsHit": false },
+      "state": { "dailySpent": "80000", "balance": "5000000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "execute exactly at escalation threshold (boundary passes)",
+      "task": { "amount": "50000", "divergence": "30", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "5000000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "escalate one unit over threshold",
+      "task": { "amount": "50001", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "5000000" },
+      "expected": { "verdict": "ESCALATE" }
+    },
+    {
+      "name": "escalate large valid cross-border payment",
+      "task": { "amount": "90000", "divergence": "20", "sanctionsHit": false },
+      "state": { "dailySpent": "100000", "balance": "5000000" },
+      "expected": { "verdict": "ESCALATE" }
+    },
+    {
+      "name": "escalate exactly at per-tx cap (cap boundary passes)",
+      "task": { "amount": "100000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "5000000" },
+      "expected": { "verdict": "ESCALATE" }
+    },
+    {
+      "name": "block per-tx cap one unit over",
+      "task": { "amount": "100001", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "5000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "perTxCap" }
+    },
+    {
+      "name": "escalate exactly at daily cap (daily boundary passes)",
+      "task": { "amount": "60000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "440000", "balance": "5000000" },
+      "expected": { "verdict": "ESCALATE" }
+    },
+    {
+      "name": "block daily cap one unit over",
+      "task": { "amount": "60000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "440001", "balance": "5000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "dailyCap" }
+    },
+    {
+      "name": "block floor breach (reserve protection)",
+      "task": { "amount": "30000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "2020000" },
+      "expected": { "verdict": "BLOCK", "blocking": "floor" }
+    },
+    {
+      "name": "block divergence over tau",
+      "task": { "amount": "20000", "divergence": "31", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "5000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "divergence" }
+    },
+    {
+      "name": "block sanctioned small payment",
+      "task": { "amount": "5000", "divergence": "5", "sanctionsHit": true },
+      "state": { "dailySpent": "0", "balance": "5000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "sanctions" }
+    },
+    {
+      "name": "block sanctioned large payment (sanctions wins over cap)",
+      "task": { "amount": "150000", "divergence": "50", "sanctionsHit": true },
+      "state": { "dailySpent": "0", "balance": "1000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "sanctions" }
+    }
+  ]
+}

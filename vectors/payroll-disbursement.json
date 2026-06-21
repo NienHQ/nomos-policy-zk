@@ -1,0 +1,86 @@
+{
+  "name": "payroll-disbursement",
+  "description": "Bi-weekly payroll agent for a mid-size company. Max $15k/employee-tx, $800k/day total run, keep $200k operating floor, escalate any salary >$12k for approval, divergence tau 0.30.",
+  "policy": {
+    "version": 1,
+    "perTxCap": "15000",
+    "dailyCap": "800000",
+    "floor": "200000",
+    "escalationThreshold": "12000",
+    "tau": "30"
+  },
+  "cases": [
+    {
+      "name": "typical salary run",
+      "task": { "amount": "8000", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "120000", "balance": "2000000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "exactly at daily cap (passes)",
+      "task": { "amount": "10000", "divergence": "8", "sanctionsHit": false },
+      "state": { "dailySpent": "790000", "balance": "2000000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "exactly at floor (passes)",
+      "task": { "amount": "10000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "210000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "exactly at escalation threshold (executes)",
+      "task": { "amount": "12000", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "2000000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "divergence exactly at tau (passes)",
+      "task": { "amount": "8000", "divergence": "30", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "2000000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "over escalation threshold (senior salary)",
+      "task": { "amount": "12001", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "2000000" },
+      "expected": { "verdict": "ESCALATE" }
+    },
+    {
+      "name": "one unit over per-tx cap",
+      "task": { "amount": "15001", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "2000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "perTxCap" }
+    },
+    {
+      "name": "one unit over daily cap",
+      "task": { "amount": "10000", "divergence": "8", "sanctionsHit": false },
+      "state": { "dailySpent": "790001", "balance": "2000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "dailyCap" }
+    },
+    {
+      "name": "would breach operating floor",
+      "task": { "amount": "10000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "205000" },
+      "expected": { "verdict": "BLOCK", "blocking": "floor" }
+    },
+    {
+      "name": "divergence one unit over tau",
+      "task": { "amount": "8000", "divergence": "31", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "2000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "divergence" }
+    },
+    {
+      "name": "sanctioned recipient",
+      "task": { "amount": "8000", "divergence": "10", "sanctionsHit": true },
+      "state": { "dailySpent": "0", "balance": "2000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "sanctions" }
+    },
+    {
+      "name": "sanctions precedence over other fails",
+      "task": { "amount": "15001", "divergence": "31", "sanctionsHit": true },
+      "state": { "dailySpent": "790001", "balance": "100000" },
+      "expected": { "verdict": "BLOCK", "blocking": "sanctions" }
+    }
+  ]
+}

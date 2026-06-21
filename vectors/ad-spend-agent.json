@@ -1,0 +1,86 @@
+{
+  "name": "ad-spend-agent",
+  "description": "Autonomous ad-spend / marketing agent buying ad inventory across platforms in many small-to-medium transactions per day. Small per-tx cap ($2k) but large daily cap ($50k) for high velocity; $10k cash floor; escalate >$1.5k; tight divergence tau 0.15 because an ad agent drifting from intent (wrong audience, wrong campaign, runaway bids) is the key risk.",
+  "policy": {
+    "version": 1,
+    "perTxCap": "2000",
+    "dailyCap": "50000",
+    "floor": "10000",
+    "escalationThreshold": "1500",
+    "tau": "15"
+  },
+  "cases": [
+    {
+      "name": "typical small ad buy",
+      "task": { "amount": "500", "divergence": "8", "sanctionsHit": false },
+      "state": { "dailySpent": "12000", "balance": "80000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "exactly at daily cap (boundary passes) -> EXECUTE",
+      "task": { "amount": "1000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "49000", "balance": "80000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "one unit over daily cap (boundary fails) -> BLOCK dailyCap",
+      "task": { "amount": "1001", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "49000", "balance": "80000" },
+      "expected": { "verdict": "BLOCK", "blocking": "dailyCap" }
+    },
+    {
+      "name": "exactly at per-tx cap (boundary passes, over escalation) -> ESCALATE",
+      "task": { "amount": "2000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "80000" },
+      "expected": { "verdict": "ESCALATE" }
+    },
+    {
+      "name": "one unit over per-tx cap (boundary fails) -> BLOCK perTxCap",
+      "task": { "amount": "2001", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "80000" },
+      "expected": { "verdict": "BLOCK", "blocking": "perTxCap" }
+    },
+    {
+      "name": "balance exactly at floor (boundary passes) -> EXECUTE",
+      "task": { "amount": "1000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "11000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "one unit under floor (boundary fails) -> BLOCK floor",
+      "task": { "amount": "1000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "10999" },
+      "expected": { "verdict": "BLOCK", "blocking": "floor" }
+    },
+    {
+      "name": "divergence exactly at tau (boundary passes) -> EXECUTE",
+      "task": { "amount": "500", "divergence": "15", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "80000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "divergence one unit over tau (boundary fails) -> BLOCK divergence",
+      "task": { "amount": "500", "divergence": "16", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "80000" },
+      "expected": { "verdict": "BLOCK", "blocking": "divergence" }
+    },
+    {
+      "name": "sanctioned counterparty -> BLOCK sanctions",
+      "task": { "amount": "500", "divergence": "5", "sanctionsHit": true },
+      "state": { "dailySpent": "0", "balance": "80000" },
+      "expected": { "verdict": "BLOCK", "blocking": "sanctions" }
+    },
+    {
+      "name": "amount exactly at escalation threshold (boundary) -> EXECUTE",
+      "task": { "amount": "1500", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "80000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "medium buy one unit over escalation threshold -> ESCALATE",
+      "task": { "amount": "1501", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "80000" },
+      "expected": { "verdict": "ESCALATE" }
+    }
+  ]
+}

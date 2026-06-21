@@ -1,0 +1,19 @@
+{
+  "name": "dao-grant-payouts",
+  "description": "DAO grant-payout agent disbursing approved grants to contributors. Large per-grant amounts (max 100k/grant), 300k/day disbursement limit, high 2M liquidity floor to preserve treasury runway, escalate grants over 50k, divergence tau 0.30. Several cases stress the floor / liquidity-buffer logic with balance near amount+floor.",
+  "policy": { "version": 1, "perTxCap": "100000", "dailyCap": "300000", "floor": "2000000", "escalationThreshold": "50000", "tau": "30" },
+  "cases": [
+    { "name": "typical small grant", "task": { "amount": "20000", "divergence": "10", "sanctionsHit": false }, "state": { "dailySpent": "30000", "balance": "5000000" }, "expected": { "verdict": "EXECUTE" } },
+    { "name": "execute exactly at dailyCap boundary", "task": { "amount": "50000", "divergence": "20", "sanctionsHit": false }, "state": { "dailySpent": "250000", "balance": "5000000" }, "expected": { "verdict": "EXECUTE" } },
+    { "name": "execute exactly at divergence tau boundary", "task": { "amount": "40000", "divergence": "30", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "5000000" }, "expected": { "verdict": "EXECUTE" } },
+    { "name": "block over per-tx cap (one unit over)", "task": { "amount": "100001", "divergence": "10", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "5000000" }, "expected": { "verdict": "BLOCK", "blocking": "perTxCap" } },
+    { "name": "block over daily cap (one unit over)", "task": { "amount": "50000", "divergence": "10", "sanctionsHit": false }, "state": { "dailySpent": "250001", "balance": "5000000" }, "expected": { "verdict": "BLOCK", "blocking": "dailyCap" } },
+    { "name": "block floor breach (low balance vs floor)", "task": { "amount": "80000", "divergence": "10", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "2079999" }, "expected": { "verdict": "BLOCK", "blocking": "floor" } },
+    { "name": "block divergence over tau (one unit over)", "task": { "amount": "30000", "divergence": "31", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "5000000" }, "expected": { "verdict": "BLOCK", "blocking": "divergence" } },
+    { "name": "block sanctioned recipient", "task": { "amount": "10000", "divergence": "5", "sanctionsHit": true }, "state": { "dailySpent": "0", "balance": "5000000" }, "expected": { "verdict": "BLOCK", "blocking": "sanctions" } },
+    { "name": "escalate large grant", "task": { "amount": "75000", "divergence": "10", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "5000000" }, "expected": { "verdict": "ESCALATE" } },
+    { "name": "floor boundary passes (balance == amount + floor)", "task": { "amount": "90000", "divergence": "10", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "2090000" }, "expected": { "verdict": "ESCALATE" } },
+    { "name": "floor one unit under fails (balance == amount + floor - 1)", "task": { "amount": "90000", "divergence": "10", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "2089999" }, "expected": { "verdict": "BLOCK", "blocking": "floor" } },
+    { "name": "escalate at exact per-tx cap boundary", "task": { "amount": "100000", "divergence": "10", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "5000000" }, "expected": { "verdict": "ESCALATE" } }
+  ]
+}

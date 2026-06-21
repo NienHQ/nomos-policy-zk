@@ -1,0 +1,42 @@
+{
+  "name": "trading-desk-rebalance",
+  "description": "Trading-desk rebalancing agent moving funds between venues. High per-tx cap (10M) and daily cap (50M), high velocity (dailySpent often already large), generous divergence tau (0.50). Primary risk is the daily-cap / velocity check; multiple cases stress dailySpent + amount vs dailyCap including exactly at the cap and one over. Caps 10M/tx, 50M/day, 1M floor, escalate >5M, tau 0.50.",
+  "policy": { "version": 1, "perTxCap": "10000000", "dailyCap": "50000000", "floor": "1000000", "escalationThreshold": "5000000", "tau": "50" },
+  "cases": [
+    { "name": "typical rebalance", "task": { "amount": "2000000", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "10000000", "balance": "20000000" }, "expected": { "verdict": "EXECUTE" } },
+
+    { "name": "exactly at daily cap (dailySpent+amount == dailyCap, passes)", "task": { "amount": "4000000", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "46000000", "balance": "20000000" }, "expected": { "verdict": "EXECUTE" } },
+
+    { "name": "floor boundary (balance == amount + floor, passes)", "task": { "amount": "4000000", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "5000000" }, "expected": { "verdict": "EXECUTE" } },
+
+    { "name": "escalation threshold exactly (amount == threshold, passes -> execute)", "task": { "amount": "5000000", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "20000000" }, "expected": { "verdict": "EXECUTE" } },
+
+    { "name": "escalate: amount one over threshold", "task": { "amount": "5000001", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "20000000" }, "expected": { "verdict": "ESCALATE" } },
+
+    { "name": "escalate: large rebalance under caps", "task": { "amount": "6000000", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "10000000", "balance": "20000000" }, "expected": { "verdict": "ESCALATE" } },
+
+    { "name": "escalate at per-tx cap and tau boundary (both equal, pass)", "task": { "amount": "10000000", "divergence": "50", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "20000000" }, "expected": { "verdict": "ESCALATE" } },
+
+    { "name": "block: per-tx cap, one unit over", "task": { "amount": "10000001", "divergence": "0", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "20000000" }, "expected": { "verdict": "BLOCK", "blocking": "perTxCap" } },
+
+    { "name": "block: daily cap, one unit over", "task": { "amount": "4000001", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "46000000", "balance": "20000000" }, "expected": { "verdict": "BLOCK", "blocking": "dailyCap" } },
+
+    { "name": "block: floor breach", "task": { "amount": "2000000", "divergence": "10", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "2500000" }, "expected": { "verdict": "BLOCK", "blocking": "floor" } },
+
+    { "name": "block: divergence one over tau", "task": { "amount": "2000000", "divergence": "51", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "20000000" }, "expected": { "verdict": "BLOCK", "blocking": "divergence" } },
+
+    { "name": "block: sanctions hit", "task": { "amount": "2000000", "divergence": "10", "sanctionsHit": true },
+      "state": { "dailySpent": "0", "balance": "20000000" }, "expected": { "verdict": "BLOCK", "blocking": "sanctions" } }
+  ]
+}

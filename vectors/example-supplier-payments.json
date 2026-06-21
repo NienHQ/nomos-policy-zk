@@ -1,0 +1,56 @@
+{
+  "name": "supplier-payments",
+  "description": "Allowlisted suppliers; $25k/tx, $250k/day, $1M floor, escalate >$50k, tau 0.30. Reference scenario.",
+  "policy": {
+    "version": 1,
+    "perTxCap": "25000",
+    "dailyCap": "250000",
+    "floor": "1000000",
+    "escalationThreshold": "50000",
+    "tau": "30"
+  },
+  "cases": [
+    {
+      "name": "normal payment",
+      "task": { "amount": "10000", "divergence": "12", "sanctionsHit": false },
+      "state": { "dailySpent": "40000", "balance": "5000000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "exactly at per-tx cap",
+      "task": { "amount": "25000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "5000000" },
+      "expected": { "verdict": "EXECUTE" }
+    },
+    {
+      "name": "one over per-tx cap",
+      "task": { "amount": "25001", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "5000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "perTxCap" }
+    },
+    {
+      "name": "daily cap exceeded",
+      "task": { "amount": "20000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "240000", "balance": "5000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "dailyCap" }
+    },
+    {
+      "name": "would breach liquidity floor",
+      "task": { "amount": "10000", "divergence": "5", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "1005000" },
+      "expected": { "verdict": "BLOCK", "blocking": "floor" }
+    },
+    {
+      "name": "intent divergence too high",
+      "task": { "amount": "10000", "divergence": "45", "sanctionsHit": false },
+      "state": { "dailySpent": "0", "balance": "5000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "divergence" }
+    },
+    {
+      "name": "sanctions hit",
+      "task": { "amount": "10000", "divergence": "5", "sanctionsHit": true },
+      "state": { "dailySpent": "0", "balance": "5000000" },
+      "expected": { "verdict": "BLOCK", "blocking": "sanctions" }
+    }
+  ]
+}

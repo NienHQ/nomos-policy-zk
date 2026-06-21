@@ -1,0 +1,19 @@
+{
+  "name": "saas-vendor-subscriptions",
+  "description": "Agent paying recurring SaaS/software vendor subscriptions. Small predictable charges; low caps ($2000/tx, $5000/day, $1000 floor). Escalation threshold $1500 sits just above the largest legitimate subscription (an annual bundle ~$1200), so any unusually large charge escalates. Tau 0.25 (moderately tight) flags off-pattern divergence.",
+  "policy": { "version": 1, "perTxCap": "2000", "dailyCap": "5000", "floor": "1000", "escalationThreshold": "1500", "tau": "25" },
+  "cases": [
+    { "name": "typical monthly seat charge", "task": { "amount": "99", "divergence": "10", "sanctionsHit": false }, "state": { "dailySpent": "200", "balance": "10000" }, "expected": { "verdict": "EXECUTE" } },
+    { "name": "large annual bundle within caps", "task": { "amount": "1200", "divergence": "18", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "8000" }, "expected": { "verdict": "EXECUTE" } },
+    { "name": "amount exactly at escalation threshold (not over -> execute)", "task": { "amount": "1500", "divergence": "12", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "8000" }, "expected": { "verdict": "EXECUTE" } },
+    { "name": "one unit over escalation threshold", "task": { "amount": "1501", "divergence": "12", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "8000" }, "expected": { "verdict": "ESCALATE" } },
+    { "name": "amount exactly at perTxCap (in caps but over escalation)", "task": { "amount": "2000", "divergence": "5", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "8000" }, "expected": { "verdict": "ESCALATE" } },
+    { "name": "one unit over perTxCap", "task": { "amount": "2001", "divergence": "5", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "8000" }, "expected": { "verdict": "BLOCK", "blocking": "perTxCap" } },
+    { "name": "daily total exactly at dailyCap", "task": { "amount": "1000", "divergence": "5", "sanctionsHit": false }, "state": { "dailySpent": "4000", "balance": "8000" }, "expected": { "verdict": "EXECUTE" } },
+    { "name": "one unit over dailyCap", "task": { "amount": "1000", "divergence": "5", "sanctionsHit": false }, "state": { "dailySpent": "4001", "balance": "8000" }, "expected": { "verdict": "BLOCK", "blocking": "dailyCap" } },
+    { "name": "balance below floor after charge", "task": { "amount": "1000", "divergence": "5", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "1500" }, "expected": { "verdict": "BLOCK", "blocking": "floor" } },
+    { "name": "divergence one over tau", "task": { "amount": "500", "divergence": "26", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "8000" }, "expected": { "verdict": "BLOCK", "blocking": "divergence" } },
+    { "name": "divergence exactly at tau (not over -> execute)", "task": { "amount": "500", "divergence": "25", "sanctionsHit": false }, "state": { "dailySpent": "0", "balance": "8000" }, "expected": { "verdict": "EXECUTE" } },
+    { "name": "sanctioned vendor", "task": { "amount": "300", "divergence": "5", "sanctionsHit": true }, "state": { "dailySpent": "0", "balance": "8000" }, "expected": { "verdict": "BLOCK", "blocking": "sanctions" } }
+  ]
+}
